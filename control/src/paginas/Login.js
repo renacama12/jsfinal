@@ -8,29 +8,34 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
+    setError("");
 
-    // Usuarios de prueba
-    const credenciales = [
-      { usuario: "admin", password: "admin123", rol: "administrador" },
-      { usuario: "mesero", password: "1234", rol: "mesero" },
-      { usuario: "cocinero", password: "1234", rol: "cocinero" },
-    ];
+    try {
+      const response = await fetch("http://localhost:3001/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ usuario, password }),
+      });
 
-    const user = credenciales.find(
-      (u) => u.usuario === usuario && u.password === password
-    );
+      const data = await response.json();
 
-    if (user) {
-      // Guarda el rol y usuario en el localStorage
-      localStorage.setItem("rol", user.rol);
-      localStorage.setItem("usuario", user.usuario);
+      if (!response.ok) {
+        setError(data.message || "Error al iniciar sesión");
+        return;
+      }
+
+      // Guardamos el token y los datos del usuario
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("usuario", data.usuario);
+      localStorage.setItem("rol", data.rol);
 
       // Redirige al dashboard
       navigate("/dashboard");
-    } else {
-      setError("Usuario o contraseña incorrectos.");
+    } catch (error) {
+      console.error("Error al conectar con el servidor:", error);
+      setError("No se pudo conectar con el servidor. Verifica que esté activo.");
     }
   };
 
@@ -76,3 +81,4 @@ export default function LoginPage() {
     </div>
   );
 }
+

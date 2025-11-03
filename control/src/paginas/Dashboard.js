@@ -4,74 +4,62 @@ import "bootstrap/dist/css/bootstrap.min.css";
 
 function Dashboard() {
   const navigate = useNavigate();
-  const rol = localStorage.getItem("rol"); 
+  const rol = localStorage.getItem("rol");
+
   const logout = () => {
     localStorage.removeItem("rol");
     navigate("/");
   };
 
+  // Configuración de opciones según el rol
+  const opcionesPorRol = {
+    admin: [
+      { titulo: "Gestión de Pedidos", icono: "📦", color: "primary", ruta: "/gestion" },
+      { titulo: "Gestión de Productos", icono: "🍽️", color: "success", ruta: "/productos" },
+      { titulo: "Inventario", icono: "📋", color: "warning", ruta: "/inventario" },
+      { titulo: "Reportes", icono: "📊", color: "info", ruta: "/reportes" },
+      { titulo: "Usuarios", icono: "👥", color: "secondary", ruta: "/usuarios" },
+    ],
+    mesero: [
+      { titulo: "Registrar Pedido", icono: "🧾", color: "success", ruta: "/nuevo-pedido" },
+      { titulo: "Ver Pedidos", icono: "📄", color: "info", ruta: "/lista-pedidos" },
+    ],
+    cocinero: [
+      { titulo: "Pedidos Pendientes", icono: "🍳", color: "warning", ruta: "/lista-pedidos" },
+    ],
+  };
+
+const opciones = opcionesPorRol[rol === "administrador" ? "admin" : rol] || [];
+
   return (
-    <div className="container text-center mt-5">
-      <h2>Panel Principal ({rol?.toUpperCase()})</h2>
-      <p>Selecciona una opción:</p>
+    <div className="container mt-5 text-center">
+      <h2 className="mb-4 fw-bold">Panel Principal ({rol?.toUpperCase()})</h2>
+      <p className="mb-4">Selecciona una opción para continuar:</p>
 
-      <div className="d-flex flex-column gap-3 align-items-center mt-4">
-        {/* 🔸 MESERO */}
-        {(rol === "mesero" || rol === "admin") && (
-          <>
-            <button
-              className="btn btn-success w-50"
-              onClick={() => navigate("/nuevo-pedido")}
+      <div className="row justify-content-center">
+        {opciones.map((op, index) => (
+          <div key={index} className="col-md-4 mb-4">
+            <div
+              className={`card border-${op.color} shadow-sm`}
+              style={{
+                cursor: "pointer",
+                transition: "0.3s",
+                borderWidth: "2px",
+              }}
+              onClick={() => navigate(op.ruta)}
             >
-               Registrar Pedido
-            </button>
-            <button
-              className="btn btn-info w-50"
-              onClick={() => navigate("/lista-pedidos")}
-            >
-               Ver Pedidos
-            </button>
-          </>
-        )}
-
-        {/* 🔸 COCINERO */}
-        {rol === "cocinero" && (
-          <button
-            className="btn btn-warning w-50"
-            onClick={() => navigate("/lista-pedidos")}
-          >
-             Pedidos Pendientes
-          </button>
-        )}
-
-        {/* 🔸 ADMIN */}
-        {rol === "admin" && (
-          <>
-            <button
-              className="btn btn-secondary w-50"
-              onClick={() => navigate("/productos")}
-            >
-              Gestión de Productos
-            </button>
-            <button
-              className="btn btn-secondary w-50"
-              onClick={() => navigate("/inventario")}
-            >
-               Inventario
-            </button>
-            <button
-              className="btn btn-secondary w-50"
-              onClick={() => navigate("/reportes")}
-            >
-               Reportes
-            </button>
-          </>
-        )}
-
-        <button className="btn btn-danger w-50" onClick={logout}>
-           Cerrar Sesión
-        </button>
+              <div className={`card-body text-${op.color}`}>
+                <h1>{op.icono}</h1>
+                <h5 className="card-title mt-2 fw-bold">{op.titulo}</h5>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
+
+      <button className="btn btn-danger btn-lg mt-4" onClick={logout}>
+        🚪 Cerrar Sesión
+      </button>
     </div>
   );
 }
