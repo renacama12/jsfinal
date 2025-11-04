@@ -2,23 +2,35 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import sequelize from "./config/db.js";
-import authRoutes from "./routes/auth.js"; // rutas de autenticación
-import pedidoRoutes from "./routes/pedidoRoutes.js"; // rutas de pedidos
-import Usuario from "./models/Usuario.js"; // modelo de usuario
+import bcrypt from "bcryptjs";
+
+// ===== Importar Modelos =====
+import Usuario from "./models/Usuario.js";
 import Pedido from "./models/Pedido.js";
-import bcrypt from "bcryptjs"; // para encriptar contraseñas
+import Producto from "./models/Producto.js"; // nuevo modelo
+
+// ===== Importar Rutas =====
+import authRoutes from "./routes/auth.js";
+import pedidoRoutes from "./routes/pedidoRoutes.js";
+import productosRoutes from "./routes/productos.js";
+import insumoRoutes from "./routes/insumoRoutes.js";
+import reportesRoutes from "./routes/reportesRoutes.js";
+ // nueva ruta
 
 dotenv.config();
 
 const app = express();
 
 // ===== Middlewares =====
-app.use(cors());
+app.use(cors());    
 app.use(express.json());
 
 // ===== Rutas =====
 app.use("/api", authRoutes);
 app.use("/api/pedido", pedidoRoutes);
+app.use("/api/productos", productosRoutes);
+app.use("/api/insumo", insumoRoutes); 
+app.use("/api/reportes", reportesRoutes);// nueva ruta
 
 // ===== Ruta raíz =====
 app.get("/", (req, res) => {
@@ -29,7 +41,7 @@ app.get("/", (req, res) => {
 sequelize
   .sync({ force: false }) // crea las tablas si no existen
   .then(async () => {
-    console.log("✅ Conectado a PostgreSQL y sincronizado con Sequelize");
+    console.log("Conectado a PostgreSQL y sincronizado con Sequelize");
 
     // Crear usuarios por defecto si la tabla está vacía
     const count = await Usuario.count();

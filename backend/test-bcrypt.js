@@ -5,7 +5,7 @@ const password = "cocinero123"; // la contraseña que quieres probar
 
 const verificar = async () => {
   const result = await bcrypt.compare(password, hash);
-  console.log(result ? "✅ Coincide" : "❌ No coincide");
+  console.log(result ? "Coincide" : "No coincide");
 };
 
 verificar();

@@ -40,44 +40,77 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="d-flex align-items-center justify-content-center vh-100 bg-light">
-      <form
-        onSubmit={handleLogin}
-        className="p-4 bg-white rounded shadow"
-        style={{ width: "350px" }}
+    <div
+      className="d-flex align-items-center justify-content-center vh-100"
+      style={{
+        background: "linear-gradient(135deg, #c0bdf8ff, #3b82f6)",
+      }}
+    >
+      <div
+        className="card shadow-lg border-0"
+        style={{
+          width: "380px",
+          borderRadius: "20px",
+          backgroundColor: "white",
+        }}
       >
-        <h3 className="text-center mb-4">Inicio de Sesión</h3>
+        <div className="card-body p-4">
+          <div className="text-center mb-3">
+            <img
+              src="/logo.png"
+              alt="Logo"
+              style={{ width: "170px", marginBottom: "10px" }}
+            />
+            <h4 className="fw-bold text-dark">Bienvenido</h4>
+            <p className="text-muted mb-4">Inicia sesión para continuar</p>
+          </div>
 
-        {error && <div className="alert alert-danger">{error}</div>}
+          {error && (
+            <div className="alert alert-danger text-center py-2">{error}</div>
+          )}
 
-        <div className="mb-3">
-          <label className="form-label">Usuario</label>
-          <input
-            type="text"
-            className="form-control"
-            value={usuario}
-            onChange={(e) => setUsuario(e.target.value)}
-            placeholder="Ingrese su usuario"
-            required
-          />
+          <form onSubmit={handleLogin}>
+            <div className="mb-3">
+              <label className="form-label fw-semibold">Usuario</label>
+              <input
+                type="text"
+                className="form-control form-control-lg"
+                value={usuario}
+                onChange={(e) => setUsuario(e.target.value)}
+                placeholder="Ingrese su usuario"
+                required
+                style={{ borderRadius: "10px" }}
+              />
+            </div>
+
+            <div className="mb-3">
+              <label className="form-label fw-semibold">Contraseña</label>
+              <input
+                type="password"
+                className="form-control form-control-lg"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Ingrese su contraseña"
+                required
+                style={{ borderRadius: "10px" }}
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-primary w-100 py-2 mt-2"
+              style={{
+                borderRadius: "10px",
+                fontWeight: "600",
+                background: "linear-gradient(135deg, #6366f1, #3b82f6)",
+                border: "none",
+              }}
+            >
+              Ingresar
+            </button>
+          </form>
         </div>
-
-        <div className="mb-3">
-          <label className="form-label">Contraseña</label>
-          <input
-            type="password"
-            className="form-control"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Ingrese su contraseña"
-            required
-          />
-        </div>
-
-        <button type="submit" className="btn btn-primary w-100">
-          Ingresar
-        </button>
-      </form>
+      </div>
     </div>
   );
 }

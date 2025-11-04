@@ -14,7 +14,7 @@ const Pedido = sequelize.define(
   },
   {
     tableName: "pedido", 
-    timestamps: false,
+    timestamps: true,
   }
 );
 

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import "bootstrap/dist/css/bootstrap.min.css";
 
 export default function ListaPedidos() {
   const [pedidos, setPedidos] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
-
   const API_URL = "http://localhost:3001/api/pedido";
+  const rol = localStorage.getItem("rol");
 
   // Obtener pedidos del backend
   const fetchPedidos = async () => {
@@ -27,19 +28,16 @@ export default function ListaPedidos() {
     fetchPedidos();
   }, []);
 
-  // Cambiar estado del pedido (actualiza en la BD)
   const cambiarEstado = async (id, nuevoEstado) => {
+    if (rol !== "cocinero" && rol !== "admin") return;
     try {
       const response = await fetch(`${API_URL}/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ estado: nuevoEstado }),
       });
-
       if (!response.ok) throw new Error("Error al actualizar estado");
       const updated = await response.json();
-
-      // Actualizamos el estado local sin recargar
       setPedidos((prev) =>
         prev.map((p) => (p.id === updated.id ? updated : p))
       );
@@ -49,15 +47,11 @@ export default function ListaPedidos() {
     }
   };
 
-  // Eliminar pedido de la BD
   const eliminarPedido = async (id) => {
     if (!window.confirm("¿Seguro que deseas eliminar este pedido?")) return;
-
     try {
       const response = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
       if (!response.ok) throw new Error("Error al eliminar pedido");
-
-      // Quita el pedido de la lista local
       setPedidos((prev) => prev.filter((p) => p.id !== id));
     } catch (error) {
       console.error("❌ Error al eliminar pedido:", error);
@@ -65,65 +59,105 @@ export default function ListaPedidos() {
     }
   };
 
-  if (loading) return <div className="text-center mt-5">Cargando pedidos...</div>;
+  if (loading)
+    return <div className="text-center mt-5 fs-5">Cargando pedidos...</div>;
 
   return (
     <div className="container mt-4">
-      <h3>Lista de Pedidos</h3>
-      <button
-        className="btn btn-primary mb-3"
-        onClick={() => navigate("/nuevo-pedido")}
-      >
-        + Nuevo Pedido
-      </button>
+      <div className="d-flex justify-content-between align-items-center mb-4">
+        <h3 className="fw-bold">Lista de Pedidos</h3>
+        <button
+          className="btn btn-primary"
+          onClick={() => navigate("/nuevo-pedido")}
+        >
+          + Nuevo Pedido
+        </button>
+      </div>
 
       {pedidos.length === 0 ? (
-        <div className="alert alert-info">No hay pedidos registrados</div>
+        <div className="alert alert-info text-center">No hay pedidos registrados</div>
       ) : (
-        <table className="table table-bordered table-hover">
-          <thead className="table-dark">
-            <tr>
-              <th>Cliente</th>
-              <th>Mesa</th>
-              <th>Platillo</th>
-              <th>Cantidad</th>
-              <th>Total (S/)</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {pedidos.map((pedido) => (
-              <tr key={pedido.id}>
-                <td>{pedido.cliente}</td>
-                <td>{pedido.mesa}</td>
-                <td>{pedido.platillo}</td>
-                <td>{pedido.cantidad}</td>
-                <td>{Number(pedido.total).toFixed(2)}</td>
-                <td>
-                  <select
-                    className="form-select"
-                    value={pedido.estado}
-                    onChange={(e) => cambiarEstado(pedido.id, e.target.value)}
-                  >
-                    <option>Pendiente</option>
-                    <option>En preparación</option>
-                    <option>Listo</option>
-                    <option>Entregado</option>
-                  </select>
-                </td>
-                <td>
-                  <button
-                    className="btn btn-danger btn-sm"
-                    onClick={() => eliminarPedido(pedido.id)}
-                  >
-                    Eliminar
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="row g-3">
+          {pedidos.map((pedido) => (
+            <div key={pedido.id} className="col-md-6 col-lg-4">
+              <div
+                className="card shadow-sm h-100"
+                style={{
+                  borderRadius: "15px",
+                  transition: "transform 0.2s, box-shadow 0.2s",
+                  cursor: "pointer",
+                  background: "linear-gradient(135deg, #cfe1f0ff, #bedef7ff)", // Fondo celeste degradado
+                  borderLeft: "5px solid #1c7ed6", // Línea celeste a la izquierda
+                  color: "#1c1c1c",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = "scale(1.03)";
+                  e.currentTarget.style.boxShadow = "0 10px 20px rgba(0,0,0,0.2)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = "scale(1)";
+                  e.currentTarget.style.boxShadow = "";
+                }}
+              >
+                <div className="card-body d-flex flex-column justify-content-between">
+                  <div>
+                    <h5 className="card-title fw-bold mb-2">{pedido.cliente}</h5>
+                    <p className="mb-1">
+                      <strong>Mesa:</strong> {pedido.mesa}
+                    </p>
+                    <p className="mb-1">
+                      <strong>Platillo:</strong> {pedido.platillo}
+                    </p>
+                    <p className="mb-1">
+                      <strong>Cantidad:</strong> {pedido.cantidad}
+                    </p>
+                    <p className="mb-2">
+                      <strong>Total:</strong> S/ {Number(pedido.total).toFixed(2)}
+                    </p>
+                    <div>
+                      <strong>Estado:</strong>{" "}
+                      {rol === "cocinero" ? (
+                        <select
+                          className="form-select form-select-sm"
+                          value={pedido.estado}
+                          onChange={(e) =>
+                            cambiarEstado(pedido.id, e.target.value)
+                          }
+                        >
+                          <option>Pendiente</option>
+                          <option>En preparación</option>
+                          <option>Listo</option>
+                          <option>Entregado</option>
+                        </select>
+                      ) : (
+                        <span
+                          className={`badge ${
+                            pedido.estado === "Pendiente"
+                              ? "bg-warning"
+                              : pedido.estado === "Listo"
+                              ? "bg-success"
+                              : "bg-info"
+                          }`}
+                        >
+                          {pedido.estado}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-3 d-flex justify-content-end gap-2">
+                    <button
+                      className="btn btn-sm btn-danger"
+                      onClick={() => eliminarPedido(pedido.id)}
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
