@@ -3,7 +3,9 @@ import cors from "cors";
 import dotenv from "dotenv";
 import sequelize from "./config/db.js";
 import authRoutes from "./routes/auth.js"; // rutas de autenticación
+import pedidoRoutes from "./routes/pedidoRoutes.js"; // rutas de pedidos
 import Usuario from "./models/Usuario.js"; // modelo de usuario
+import Pedido from "./models/Pedido.js";
 import bcrypt from "bcryptjs"; // para encriptar contraseñas
 
 dotenv.config();
@@ -16,6 +18,7 @@ app.use(express.json());
 
 // ===== Rutas =====
 app.use("/api", authRoutes);
+app.use("/api/pedido", pedidoRoutes);
 
 // ===== Ruta raíz =====
 app.get("/", (req, res) => {

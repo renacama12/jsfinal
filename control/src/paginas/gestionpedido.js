@@ -4,44 +4,64 @@ import "bootstrap/dist/css/bootstrap.min.css";
 
 export default function GestionPedido() {
   const navigate = useNavigate();
+
   const [cliente, setCliente] = useState("");
   const [mesa, setMesa] = useState("");
   const [platillo, setPlatillo] = useState("");
   const [cantidad, setCantidad] = useState(1);
   const [total, setTotal] = useState("");
   const [estado, setEstado] = useState("Pendiente");
+  const [mensaje, setMensaje] = useState("");
+  const [error, setError] = useState("");
 
-  const getPedidos = () => {
-    const raw = localStorage.getItem("pedidos");
-    return raw ? JSON.parse(raw) : [];
-  };
-
-  const handleSubmit = (e) => {
+  const handleRegistrar = async (e) => {
     e.preventDefault();
-    const pedidos = getPedidos();
-    const nuevo = {
-      id: Date.now(),
-      cliente,
-      mesa,
-      platillo,
-      cantidad: Number(cantidad),
-      total: Number(total) || 0,
-      estado,
-    };
-    pedidos.unshift(nuevo);
-    localStorage.setItem("pedidos", JSON.stringify(pedidos));
-    alert("✅ Pedido registrado correctamente");
-    navigate("/lista-pedidos");
+    setMensaje("");
+    setError("");
+
+    try {
+      const response = await fetch("http://localhost:3001/api/pedido", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cliente,
+          mesa,
+          platillo,
+          cantidad: Number(cantidad),
+          total: Number(total),
+          estado,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || "Error al registrar el pedido");
+        return;
+      }
+
+      setMensaje("✅ Pedido registrado correctamente");
+      // Opcional: redirigir a la lista de pedidos
+      setTimeout(() => navigate("/lista-pedidos"), 1500);
+
+    } catch (error) {
+      console.error("Error al conectar con el servidor:", error);
+      setError("No se pudo conectar con el servidor. Verifica que esté activo.");
+    }
   };
 
   return (
-    <div className="container mt-4">
-      <h3>Registrar Pedido</h3>
+    <div className="d-flex align-items-center justify-content-center vh-100 bg-light">
       <form
-        onSubmit={handleSubmit}
-        className="mt-3 p-3 border rounded bg-light"
-        style={{ maxWidth: 600 }}
+        onSubmit={handleRegistrar}
+        className="p-4 bg-white rounded shadow"
+        style={{ width: "400px" }}
       >
+        <h3 className="text-center mb-4">Registrar Pedido</h3>
+
+        {mensaje && <div className="alert alert-success">{mensaje}</div>}
+        {error && <div className="alert alert-danger">{error}</div>}
+
         <div className="mb-3">
           <label className="form-label">Cliente</label>
           <input
@@ -94,6 +114,7 @@ export default function GestionPedido() {
             className="form-control"
             value={total}
             onChange={(e) => setTotal(e.target.value)}
+            required
           />
         </div>
 
