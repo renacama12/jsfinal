@@ -25,7 +25,7 @@ export default function Navbar() {
         style={{ fontSize: "1.3rem", letterSpacing: "1px" }}
       >
         <img
-          src="/logo.png" // <-- reemplaza con la ruta real de tu logo
+          src="/logo.png" 
           alt="Logo"
           width="40"
           height="40"
@@ -68,7 +68,7 @@ export default function Navbar() {
                 }}
                 onClick={handleLogout}
               >
-                🚪 Cerrar sesión
+                Cerrar sesión
               </button>
             </>
           ) : (

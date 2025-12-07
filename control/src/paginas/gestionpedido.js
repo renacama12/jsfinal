@@ -7,14 +7,13 @@ export default function GestionPedido() {
 
   const [cliente, setCliente] = useState("");
   const [mesa, setMesa] = useState("");
-  const [platillo, setPlatillo] = useState("");
-  const [cantidad, setCantidad] = useState(1);
+  const [productos, setProductos] = useState([]);
+  const [items, setItems] = useState([
+    { tipo: "Plato", producto: "", cantidad: 1, precio: 0 },
+  ]);
   const [total, setTotal] = useState(0);
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
-
-  // Productos obtenidos del backend
-  const [productos, setProductos] = useState([]);
 
   // Traer productos de la API
   useEffect(() => {
@@ -32,16 +31,45 @@ export default function GestionPedido() {
     fetchProductos();
   }, []);
 
-  // Actualizar total cuando cambia cantidad o platillo
+  // Calcular total general
   useEffect(() => {
-    const productoSeleccionado = productos.find((p) => p.nombre === platillo);
-    if (productoSeleccionado) {
-      setTotal(productoSeleccionado.precio * cantidad);
-    } else {
-      setTotal(0);
-    }
-  }, [platillo, cantidad, productos]);
+    const totalGeneral = items.reduce(
+      (acc, item) => acc + item.precio * item.cantidad,
+      0
+    );
+    setTotal(totalGeneral);
+  }, [items]);
 
+  // Actualizar ítem
+  const actualizarItem = (index, campo, valor) => {
+    const nuevos = [...items];
+    if (campo === "producto") {
+      const productoSel = productos.find((p) => p.nombre === valor);
+      nuevos[index].producto = valor;
+      nuevos[index].precio = productoSel ? productoSel.precio : 0;
+      nuevos[index].tipo = productoSel?.tipo || "Plato";
+    } else if (campo === "cantidad") {
+      nuevos[index].cantidad = Number(valor);
+    } else {
+      nuevos[index][campo] = valor;
+    }
+    setItems(nuevos);
+  };
+
+  // Agregar nuevo ítem
+  const agregarItem = () => {
+    setItems([
+      ...items,
+      { tipo: "Plato", producto: "", cantidad: 1, precio: 0 },
+    ]);
+  };
+
+  // Eliminar ítem
+  const eliminarItem = (index) => {
+    setItems(items.filter((_, i) => i !== index));
+  };
+
+  // Registrar pedido
   const handleRegistrar = async (e) => {
     e.preventDefault();
     setMensaje("");
@@ -54,9 +82,13 @@ export default function GestionPedido() {
         body: JSON.stringify({
           cliente,
           mesa,
-          platillo,
-          cantidad: Number(cantidad),
-          total: Number(total),
+          productos: items.map((i) => ({
+            producto: i.producto,
+            cantidad: i.cantidad,
+            precio: i.precio,
+            tipo: i.tipo,
+          })),
+          total,
           estado: "Pendiente",
         }),
       });
@@ -68,13 +100,16 @@ export default function GestionPedido() {
         return;
       }
 
-      setMensaje("✅ Pedido registrado correctamente");
+      setMensaje("Pedido registrado correctamente");
       setTimeout(() => navigate("/lista-pedidos"), 1500);
     } catch (err) {
       console.error(err);
       setError("No se pudo conectar con el servidor.");
     }
   };
+
+  const platos = productos.filter((p) => p.tipo === "Plato" && p.disponible);
+  const bebidas = productos.filter((p) => p.tipo === "Bebida" && p.disponible);
 
   return (
     <div
@@ -126,67 +161,91 @@ export default function GestionPedido() {
               />
             </div>
 
-            <div className="mb-3">
-              <label className="form-label fw-semibold">Platillo</label>
-              <select
-                className="form-select form-select-lg"
-                value={platillo}
-                onChange={(e) => setPlatillo(e.target.value)}
-                required
-                style={{ borderRadius: "10px" }}
+            <h5 className="fw-bold mt-3">Productos</h5>
+
+            {items.map((item, index) => (
+              <div
+                key={index}
+                className="border p-3 mb-3 rounded"
+                style={{ backgroundColor: "#f9fafb" }}
               >
-                <option value="">Selecciona un platillo</option>
-                {productos
-                  .filter((p) => p.disponible) // SOLO los disponibles
-                  .map((p) => (
-                    <option key={p.id} value={p.nombre}>
-                      {p.nombre} - S/ {p.precio.toFixed(2)}
-                    </option>
-                  ))}
-              </select>
-            </div>
+                <div className="mb-2">
+                  <label className="form-label fw-semibold">Tipo</label>
+                  <select
+                    className="form-select"
+                    value={item.tipo}
+                    onChange={(e) =>
+                      actualizarItem(index, "tipo", e.target.value)
+                    }
+                  >
+                    <option value="Plato">Plato</option>
+                    <option value="Bebida">Bebida</option>
+                  </select>
+                </div>
 
-            <div className="mb-3">
-              <label className="form-label fw-semibold">Cantidad</label>
-              <input
-                type="number"
-                className="form-control form-control-lg"
-                value={cantidad}
-                min={1}
-                onChange={(e) => setCantidad(Number(e.target.value))}
-                required
-                style={{ borderRadius: "10px" }}
-              />
-            </div>
+                <div className="mb-2">
+                  <label className="form-label fw-semibold">Producto</label>
+                  <select
+                    className="form-select"
+                    value={item.producto}
+                    onChange={(e) =>
+                      actualizarItem(index, "producto", e.target.value)
+                    }
+                    required
+                  >
+                    <option value="">Seleccione...</option>
+                    {(item.tipo === "Plato" ? platos : bebidas).map((p) => (
+                      <option key={p.id} value={p.nombre}>
+                        {p.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            <div className="mb-3">
-              <label className="form-label fw-semibold">Total (S/)</label>
-              <input
-                type="number"
-                className="form-control form-control-lg"
-                value={total.toFixed(2)}
-                readOnly
-                style={{
-                  borderRadius: "10px",
-                  backgroundColor: "#f3f4f6",
-                  color: "#4b5563",
-                }}
-              />
-            </div>
+                <div className="mb-2">
+                  <label className="form-label fw-semibold">Cantidad</label>
+                  <input
+                    type="number"
+                    className="form-control"
+                    value={item.cantidad}
+                    min="1"
+                    onChange={(e) =>
+                      actualizarItem(index, "cantidad", e.target.value)
+                    }
+                  />
+                </div>
 
-            <div className="mb-3">
-              <label className="form-label fw-semibold">Estado</label>
-              <input
-                type="text"
-                className="form-control form-control-lg"
-                value="Pendiente"
-                readOnly
-                style={{
-                  borderRadius: "10px",
-                  backgroundColor: "#f3f4f6",
-                  color: "#4b5563",
-                }}
-              />
+                <div className="d-flex justify-content-between align-items-center">
+                  <p className="m-0">
+                    Subtotal:{" "}
+                    <strong>
+                      S/ {(item.precio * item.cantidad).toFixed(2)}
+                    </strong>
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-danger"
+                    onClick={() => eliminarItem(index)}
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            <button
+              type="button"
+              className="btn btn-secondary w-100 mb-3"
+              onClick={agregarItem}
+            >
+              + Agregar producto
+            </button>
+
+            <div className="mb-3 text-end">
+              <h5 className="fw-bold">
+                Total general:{" "}
+                <span className="text-success">S/ {total.toFixed(2)}</span>
+              </h5>
             </div>
 
             <button

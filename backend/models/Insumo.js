@@ -9,9 +9,9 @@ const Insumo = sequelize.define(
     allowNull: false,
   },
   cantidad: {
-    type: DataTypes.INTEGER,
+    type: DataTypes.DECIMAL(10,2),
     allowNull: false,
-    defaultValue: 0,
+    defaultValue: 0.0,
   },
 });
 

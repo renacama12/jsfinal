@@ -1,5 +1,5 @@
 import { DataTypes } from "sequelize";
-import sequelize from "../config/db.js"; 
+import sequelize from "../config/db.js";
 
 const Producto = sequelize.define("Producto", {
   id: {
@@ -14,6 +14,11 @@ const Producto = sequelize.define("Producto", {
   precio: {
     type: DataTypes.FLOAT,
     allowNull: false,
+  },
+  tipo: {
+    type: DataTypes.ENUM("Plato", "Bebida"),
+    allowNull: false,
+    defaultValue: "Plato",
   },
   disponible: {
     type: DataTypes.BOOLEAN,

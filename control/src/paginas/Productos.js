@@ -3,11 +3,16 @@ import "bootstrap/dist/css/bootstrap.min.css";
 
 export default function Productos() {
   const [productos, setProductos] = useState([]);
-  const [nuevo, setNuevo] = useState({ nombre: "", precio: "", disponible: true });
+  const [nuevo, setNuevo] = useState({
+    nombre: "",
+    precio: "",
+    tipo: "",
+    disponible: true,
+  });
   const [mensaje, setMensaje] = useState("");
   const [cargando, setCargando] = useState(true);
 
-  const [editarProducto, setEditarProducto] = useState(null); // Para el modal
+  const [editarProducto, setEditarProducto] = useState(null);
   const [modalVisible, setModalVisible] = useState(false);
 
   const API_URL = "http://localhost:3001/api/productos";
@@ -31,29 +36,41 @@ export default function Productos() {
   // Agregar producto
   const agregarProducto = async (e) => {
     e.preventDefault();
-    if (!nuevo.nombre || !nuevo.precio) {
+
+    if (!nuevo.nombre || nuevo.precio === "") {
       alert("Completa los campos");
       return;
     }
+
+    const productoEnviar = {
+      ...nuevo,
+      precio: parseFloat(nuevo.precio), // Convertir precio a número
+    };
+
+    console.log("Enviando producto:", productoEnviar);
 
     try {
       const res = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(nuevo),
+        body: JSON.stringify(productoEnviar),
       });
 
       const data = await res.json();
 
       if (res.ok) {
-        setMensaje("✅ Producto agregado correctamente");
-        setNuevo({ nombre: "", precio: "", disponible: true });
-        setProductos([...productos, { ...nuevo, id: data.id }]);
+        setMensaje(`Producto agregado correctamente`);
+        setNuevo({ nombre: "", precio: "", tipo: "", disponible: true });
+        setProductos([
+          ...productos,
+          { ...productoEnviar, id: data.id || productos.length + 1 },
+        ]);
       } else {
         alert(data.error || "Error al agregar producto");
       }
     } catch (error) {
       console.error("Error al agregar producto:", error);
+      alert("Ocurrió un error al conectar con el servidor");
     } finally {
       setTimeout(() => setMensaje(""), 2000);
     }
@@ -62,11 +79,12 @@ export default function Productos() {
   // Eliminar producto
   const eliminar = async (id) => {
     if (!window.confirm("¿Seguro que deseas eliminar este producto?")) return;
+
     try {
       const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
       if (res.ok) {
         setProductos(productos.filter((p) => p.id !== id));
-        setMensaje("🗑️ Producto eliminado");
+        setMensaje("Producto eliminado");
       }
     } catch (error) {
       console.error("Error al eliminar:", error);
@@ -84,8 +102,12 @@ export default function Productos() {
         body: JSON.stringify({ disponible: nuevoValor }),
       });
       if (res.ok) {
-        setProductos(productos.map(p => p.id === id ? { ...p, disponible: nuevoValor } : p));
-        setMensaje("✅ Disponibilidad actualizada");
+        setProductos(
+          productos.map((p) =>
+            p.id === id ? { ...p, disponible: nuevoValor } : p
+          )
+        );
+        setMensaje("Disponibilidad actualizada");
       }
     } catch (error) {
       console.error("Error al actualizar disponibilidad:", error);
@@ -96,7 +118,7 @@ export default function Productos() {
 
   // Abrir modal para actualizar
   const abrirModal = (producto) => {
-    setEditarProducto({ ...producto }); // Clonar objeto
+    setEditarProducto({ ...producto });
     setModalVisible(true);
   };
 
@@ -108,9 +130,16 @@ export default function Productos() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(editarProducto),
       });
+
       if (res.ok) {
-        setProductos(productos.map(p => p.id === editarProducto.id ? editarProducto : p));
-        setMensaje("✅ Producto actualizado correctamente");
+        setProductos(
+          productos.map((p) =>
+            p.id === editarProducto.id ? editarProducto : p
+          )
+        );
+        setMensaje(
+          `Producto "${editarProducto.nombre}" actualizado correctamente`
+        );
         setModalVisible(false);
       } else {
         alert("Error al actualizar producto");
@@ -122,13 +151,18 @@ export default function Productos() {
     }
   };
 
-  if (cargando) return <div className="text-center mt-5">Cargando productos...</div>;
+  if (cargando)
+    return <div className="text-center mt-5">Cargando productos...</div>;
 
   return (
     <div className="container mt-4">
       <h3 className="fw-bold mb-3">Gestión de Productos / Menú</h3>
 
-      {mensaje && <div className="alert alert-success py-2 mt-2 text-center">{mensaje}</div>}
+      {mensaje && (
+        <div className="alert alert-success py-2 mt-2 text-center">
+          {mensaje}
+        </div>
+      )}
 
       {/* FORMULARIO */}
       <form className="row g-3 mb-4" onSubmit={agregarProducto}>
@@ -136,7 +170,7 @@ export default function Productos() {
           <input
             type="text"
             className="form-control form-control-lg"
-            placeholder="Nombre del platillo"
+            placeholder="Nombre del plato o bebida"
             value={nuevo.nombre}
             onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })}
             style={{ borderRadius: "10px" }}
@@ -152,12 +186,26 @@ export default function Productos() {
             style={{ borderRadius: "10px" }}
           />
         </div>
+        <div className="col-md-2">
+          <select
+            className="form-select form-select-lg"
+            value={nuevo.tipo}
+            onChange={(e) => setNuevo({ ...nuevo, tipo: e.target.value })}
+            style={{ borderRadius: "10px" }}
+          >
+            <option value="">Seleccione tipo...</option>
+            <option value="Plato">Plato</option>
+            <option value="Bebida">Bebida</option>
+          </select>
+        </div>
         <div className="col-md-2 d-flex align-items-center">
           <input
             type="checkbox"
             className="form-check-input me-2"
             checked={nuevo.disponible}
-            onChange={(e) => setNuevo({ ...nuevo, disponible: e.target.checked })}
+            onChange={(e) =>
+              setNuevo({ ...nuevo, disponible: e.target.checked })
+            }
           />
           <label className="form-check-label">Disponible</label>
         </div>
@@ -185,10 +233,16 @@ export default function Productos() {
             borderSpacing: "0",
           }}
         >
-          <thead style={{ background: "linear-gradient(135deg, #74c0fc, #339af0)", color: "#fff" }}>
+          <thead
+            style={{
+              background: "linear-gradient(135deg, #74c0fc, #339af0)",
+              color: "#fff",
+            }}
+          >
             <tr>
               <th>Nombre</th>
               <th>Precio</th>
+              <th>Tipo</th>
               <th>Disponibilidad</th>
               <th>Acciones</th>
             </tr>
@@ -198,6 +252,7 @@ export default function Productos() {
               <tr key={p.id}>
                 <td style={{ backgroundColor: "#e0f7ff" }}>{p.nombre}</td>
                 <td style={{ backgroundColor: "#e0f7ff" }}>S/ {p.precio}</td>
+                <td style={{ backgroundColor: "#e0f7ff" }}>{p.tipo}</td>
                 <td style={{ backgroundColor: "#e0f7ff" }}>
                   <select
                     className="form-select form-select-sm"
@@ -253,7 +308,10 @@ export default function Productos() {
                   className="form-control mb-3"
                   value={editarProducto.nombre}
                   onChange={(e) =>
-                    setEditarProducto({ ...editarProducto, nombre: e.target.value })
+                    setEditarProducto({
+                      ...editarProducto,
+                      nombre: e.target.value,
+                    })
                   }
                 />
                 <input
@@ -261,9 +319,25 @@ export default function Productos() {
                   className="form-control"
                   value={editarProducto.precio}
                   onChange={(e) =>
-                    setEditarProducto({ ...editarProducto, precio: e.target.value })
+                    setEditarProducto({
+                      ...editarProducto,
+                      precio: e.target.value,
+                    })
                   }
                 />
+                <select
+                  className="form-select mt-3"
+                  value={editarProducto.tipo}
+                  onChange={(e) =>
+                    setEditarProducto({
+                      ...editarProducto,
+                      tipo: e.target.value,
+                    })
+                  }
+                >
+                  <option value="Plato">Plato</option>
+                  <option value="Bebida">Bebida</option>
+                </select>
               </div>
               <div className="modal-footer">
                 <button

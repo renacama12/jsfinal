@@ -8,7 +8,7 @@ import Inventario from "./paginas/Inventario";
 import ListaPedidos from "./paginas/ListaPedidos";
 import Productos from "./paginas/Productos";
 import Reportes from "./paginas/Reportes";
-import Usuarios from "./paginas/usuario";
+import Usuarios from "./paginas/Usuario";
 import "./App.css";
 
 function App() {

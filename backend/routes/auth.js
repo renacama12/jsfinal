@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  login,
   getUsuarios,
   crearUsuario,
   actualizarUsuario,
@@ -8,9 +9,13 @@ import {
 
 const router = express.Router();
 
-router.get("/", getUsuarios);           // Listar todos los usuarios
-router.post("/", crearUsuario);         // Crear nuevo usuario
-router.put("/:id", actualizarUsuario);  // Actualizar usuario
-router.delete("/:id", eliminarUsuario); // Eliminar usuario
+// LOGIN
+router.post("/login", login);
+
+// CRUD USUARIOS
+router.get("/usuario", getUsuarios);
+router.post("/usuario", crearUsuario);
+router.put("/usuario/:id", actualizarUsuario);
+router.delete("/usuario/:id", eliminarUsuario);
 
 export default router;

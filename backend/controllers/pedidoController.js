@@ -3,21 +3,35 @@ import Pedido from "../models/Pedido.js";
 // Crear pedido
 export const crearPedido = async (req, res) => {
   try {
-    const { cliente, mesa, platillo, cantidad, total, estado } = req.body;
+    const { cliente, mesa, productos } = req.body;
 
-    const nuevoPedido = await Pedido.create({
-      cliente,
-      mesa,
-      platillo,
-      cantidad,
-      total,
-      estado,
+    if (!productos || productos.length === 0) {
+      return res.status(400).json({ error: "Debe incluir al menos un producto en el pedido." });
+    }
+
+    // Crear pedidos individuales por cada producto
+    const pedidosCreados = await Promise.all(
+      productos.map(async (item) => {
+        const total = item.cantidad * item.precio;
+
+        return await Pedido.create({
+          cliente,
+          mesa,
+          nombre: item.producto,
+          cantidad: item.cantidad,
+          total,
+          estado: "Pendiente",
+        });
+      })
+    );
+
+    res.status(201).json({
+      message: "Pedido registrado correctamente",
+      pedidos: pedidosCreados,
     });
-
-    res.status(201).json(nuevoPedido);
   } catch (error) {
-    console.error("❌ Error al registrar el pedido:", error);
-    res.status(500).json({ error: "Error al registrar el pedido" });
+    console.error("Error al registrar el pedido:", error);
+    res.status(500).json({ error: "Error al registrar el pedido", details: error.message });
   }
 };
 
@@ -27,7 +41,7 @@ export const obtenerPedidos = async (req, res) => {
     const pedidos = await Pedido.findAll();
     res.json(pedidos);
   } catch (error) {
-    console.error("❌ Error al obtener pedidos:", error);
+    console.error("Error al obtener pedidos:", error);
     res.status(500).json({ error: "Error al obtener los pedidos" });
   }
 };
@@ -48,7 +62,7 @@ export const actualizarEstadoPedido = async (req, res) => {
 
     res.json(pedido);
   } catch (error) {
-    console.error("❌ Error al actualizar el estado del pedido:", error);
+    console.error("Error al actualizar el estado del pedido:", error);
     res.status(500).json({ error: "Error al actualizar el estado del pedido" });
   }
 };
@@ -63,7 +77,7 @@ export const eliminarPedido = async (req, res) => {
     await pedido.destroy();
     res.json({ message: "Pedido eliminado correctamente" });
   } catch (error) {
-    console.error("❌ Error al eliminar el pedido:", error);
+    console.error("Error al eliminar el pedido:", error);
     res.status(500).json({ error: "Error al eliminar el pedido" });
   }
 };

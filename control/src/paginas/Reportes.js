@@ -1,23 +1,10 @@
 import React, { useEffect, useState } from "react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
-  LineChart,
-  Line,
-  ResponsiveContainer,
-} from "recharts";
 
 export default function Reportes() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [filtroTipo, setFiltroTipo] = useState("Todos");
+  const [filtroAnio, setFiltroAnio] = useState(new Date().getFullYear());
 
   useEffect(() => {
     fetch("http://localhost:3001/api/reportes")
@@ -34,33 +21,37 @@ export default function Reportes() {
   if (!data)
     return <div className="text-center mt-5">Cargando reportes...</div>;
 
-  const COLORS = ["#007bff", "#28a745", "#ffc107", "#dc3545", "#6f42c1"];
-
-  // Datos de pedidos por estado
-  const pedidosPorEstado = Array.isArray(data.pedidosPorEstado)
-    ? data.pedidosPorEstado.map((p) => ({
-        estado: p.estado,
-        total: parseInt(p.total) || 0,
-      }))
+  // === CONTROL DE INSUMOS (usa insumosCriticos del backend) ===
+  const controlInsumos = Array.isArray(data.insumosCriticos)
+    ? data.insumosCriticos
     : [];
 
-  // 🔹 Datos de pedidos por mes
-  const pedidosPorMes = Array.isArray(data.pedidosPorMes)
-    ? data.pedidosPorMes.map((p) => ({
-        mes: p.mes,
-        total: parseInt(p.total) || 0,
-        ingresos: parseFloat(p.ingresos) || 0,
-      }))
+  // === PRODUCTOS MÁS VENDIDOS ===
+  let productosMasVendidos = Array.isArray(data.productosMasVendidos)
+    ? data.productosMasVendidos
     : [];
+
+  if (filtroTipo !== "Todos") {
+    productosMasVendidos = productosMasVendidos.filter(
+      (p) => p.tipo === filtroTipo
+    );
+  }
+
+  // === VENTAS POR MES ===
+  const ventasPorMes = Array.isArray(data.ventasPorMes)
+    ? data.ventasPorMes
+    : [];
+
+  const aniosDisponibles = [...new Set(ventasPorMes.map(() => new Date().getFullYear()))];
 
   return (
     <div className="container mt-4">
-      <h2 className="mb-3">📊 Dashboard de Reportes</h2>
+      <h2 className="mb-3">Reportes del Sistema</h2>
       <p className="text-muted">
-        Visualiza las estadísticas generales y la evolución del sistema.
+        Visualiza el estado actual de insumos, productos y ventas generales.
       </p>
 
-      {/* Tarjetas de resumen */}
+      {/* TARJETAS DE RESUMEN */}
       <div className="row mt-4">
         {[
           { label: "Pedidos", value: data.totalPedidos, color: "primary" },
@@ -82,88 +73,140 @@ export default function Reportes() {
       {/* Ingresos totales */}
       <div className="mt-4 text-center">
         <h5 className="text-success">
-          💰 Ingresos Totales:{" "}
-          <strong>S/ {data.totalIngresos?.toFixed(2) || "0.00"}</strong>
+          Ingresos Totales:{" "}
+          <strong>S/ {parseFloat(data.totalIngresos || 0).toFixed(2)}</strong>
         </h5>
       </div>
 
-      {/* Gráficos */}
-      <div className="row mt-5">
-        {/* Pedidos por Estado */}
-        <div className="col-md-6 text-center">
-          <h5>Pedidos por Estado</h5>
-          {pedidosPorEstado.length > 0 ? (
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={pedidosPorEstado}
-                  dataKey="total"
-                  nameKey="estado"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={100}
-                  label
-                >
-                  {pedidosPorEstado.map((entry, index) => (
-                    <Cell key={index} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : (
-            <p className="text-muted">No hay pedidos registrados aún.</p>
-          )}
-        </div>
-
-        {/* Evolución mensual de pedidos */}
-        <div className="col-md-6 text-center">
-          <h5>Evolución Mensual de Pedidos</h5>
-          {pedidosPorMes.length > 0 ? (
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={pedidosPorMes}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="mes" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Line
-                  type="monotone"
-                  dataKey="total"
-                  stroke="#007bff"
-                  strokeWidth={2}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          ) : (
-            <p className="text-muted">Aún no hay pedidos en el historial.</p>
-          )}
+      {/* === CONTROL DE INSUMOS === */}
+      <div className="mt-5">
+        <h4 className="text-primary">📦 Control de Insumos</h4>
+        <p className="text-muted">
+          Muestra el estado actual del inventario. Los valores críticos deben
+          reponerse inmediatamente.
+        </p>
+        <div className="table-responsive">
+          <table className="table table-striped table-bordered text-center">
+            <thead className="table-dark">
+              <tr>
+                <th>Insumo</th>
+                <th>Cantidad</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {controlInsumos.length > 0 ? (
+                controlInsumos.map((i, idx) => (
+                  <tr key={idx}>
+                    <td>{i.nombre}</td>
+                    <td>{parseFloat(i.cantidad).toFixed(2)}</td>
+                    <td>{i.estado || "Sin estado"}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="2" className="text-muted">
+                    No hay insumos registrados.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      {/* Comparativa de ingresos por mes */}
-      <div className="mt-5 text-center">
-        <h5>Ingresos por Mes</h5>
-        {pedidosPorMes.length > 0 ? (
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={pedidosPorMes}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="mes" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="ingresos" fill="#17a2b8" name="Ingresos (S/)" />
-            </BarChart>
-          </ResponsiveContainer>
-        ) : (
-          <p className="text-muted">Sin datos de ingresos disponibles.</p>
-        )}
+      {/* === PRODUCTOS MÁS VENDIDOS === */}
+      <div className="mt-5">
+        <div className="d-flex justify-content-between align-items-center">
+          <h4 className="text-success">🍽️ Productos más Vendidos</h4>
+          <select
+            className="form-select w-auto"
+            value={filtroTipo}
+            onChange={(e) => setFiltroTipo(e.target.value)}
+          >
+            <option value="Todos">Todos</option>
+            <option value="Plato">Platos</option>
+            <option value="Bebida">Bebidas</option>
+          </select>
+        </div>
+
+        <div className="table-responsive mt-3">
+          <table className="table table-striped table-bordered text-center">
+            <thead className="table-dark">
+              <tr>
+                <th>Producto</th>
+                <th>Cantidad Vendida</th>
+                <th>Total Recaudado (S/)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {productosMasVendidos.length > 0 ? (
+                productosMasVendidos.map((p, idx) => (
+                  <tr key={idx}>
+                    <td>{p.nombre}</td>
+                    <td>{p.cantidadVendida}</td>
+                    <td>{parseFloat(p.totalVendido).toFixed(2)}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="3" className="text-muted">
+                    No hay registros disponibles.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* === VENTAS POR MES === */}
+      <div className="mt-5">
+        <div className="d-flex justify-content-between align-items-center">
+          <h4 className="text-info">📆 Ventas por Mes</h4>
+          <select
+            className="form-select w-auto"
+            value={filtroAnio}
+            onChange={(e) => setFiltroAnio(e.target.value)}
+          >
+            {aniosDisponibles.map((anio, idx) => (
+              <option key={idx} value={anio}>
+                {anio}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="table-responsive mt-3">
+          <table className="table table-striped table-bordered text-center">
+            <thead className="table-dark">
+              <tr>
+                <th>Mes</th>
+                <th>N° de Pedidos</th>
+                <th>Total de Ventas (S/)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ventasPorMes.length > 0 ? (
+                ventasPorMes.map((v, idx) => (
+                  <tr key={idx}>
+                    <td>{v.mes}</td>
+                    <td>{v.total}</td>
+                    <td>{parseFloat(v.ingresos).toFixed(2)}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="3" className="text-muted">
+                    No hay ventas registradas para este año.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
 }
-
-
-
 

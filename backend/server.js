@@ -7,15 +7,14 @@ import bcrypt from "bcryptjs";
 // ===== Importar Modelos =====
 import Usuario from "./models/Usuario.js";
 import Pedido from "./models/Pedido.js";
-import Producto from "./models/Producto.js"; // nuevo modelo
+import Producto from "./models/Producto.js";
 
 // ===== Importar Rutas =====
 import authRoutes from "./routes/auth.js";
 import pedidoRoutes from "./routes/pedidoRoutes.js";
-import productosRoutes from "./routes/productos.js";
+import productosRoutes from "./routes/productosRoutes.js";
 import insumoRoutes from "./routes/insumoRoutes.js";
 import reportesRoutes from "./routes/reportesRoutes.js";
- // nueva ruta
 
 dotenv.config();
 
@@ -30,11 +29,11 @@ app.use("/api", authRoutes);
 app.use("/api/pedido", pedidoRoutes);
 app.use("/api/productos", productosRoutes);
 app.use("/api/insumo", insumoRoutes); 
-app.use("/api/reportes", reportesRoutes);// nueva ruta
+app.use("/api/reportes", reportesRoutes);
 
 // ===== Ruta raíz =====
 app.get("/", (req, res) => {
-  res.send("🌊 Servidor backend de Mariscos del Mar funcionando 🚀");
+  res.send("Servidor backend de Mariscos del Mar funcionando");
 });
 
 // ===== Conexión a la base de datos =====
@@ -55,9 +54,9 @@ sequelize
       console.log("👥 Usuarios de prueba creados correctamente");
     }
   })
-  .catch((err) => console.error("❌ Error al conectar con la base de datos:", err));
+  .catch((err) => console.error("Error al conectar con la base de datos:", err));
 
 // ===== Servidor =====
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => console.log(`🚀 Servidor corriendo en el puerto ${PORT}`));
+app.listen(PORT, () => console.log(`Servidor corriendo en el puerto ${PORT}`));
 
